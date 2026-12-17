@@ -9,7 +9,7 @@ function App() {
     const [loading, setLoading] = useState(false);
     const [voices, setVoices] = useState([]);
 
-    // Browser voices load karna
+    // Load available browser voices
     useEffect(() => {
         const loadVoices = () => {
             const availableVoices =
@@ -27,60 +27,100 @@ function App() {
         };
     }, []);
 
-    // Voice select aur speak karna
+    // Select suitable voice
+    const getZayaVoice = () => {
+        const availableVoices =
+            voices.length > 0
+                ? voices
+                : window.speechSynthesis.getVoices();
+
+        // Prefer Indian English female-sounding voice
+        const indianVoice = availableVoices.find(
+            voice =>
+                /en-IN/i.test(voice.lang) &&
+                /female|woman/i.test(voice.name)
+        );
+
+        // Other female-sounding English voices
+        const femaleVoice = availableVoices.find(
+            voice =>
+                voice.lang.startsWith("en") &&
+                /female|zira|samantha|aria|jenny/i.test(voice.name)
+        );
+
+        // Any Indian English voice
+        const indianEnglishVoice = availableVoices.find(
+            voice => /en-IN/i.test(voice.lang)
+        );
+
+        // Any English voice
+        const englishVoice = availableVoices.find(
+            voice => voice.lang.startsWith("en")
+        );
+
+        return (
+            indianVoice ||
+            femaleVoice ||
+            indianEnglishVoice ||
+            englishVoice ||
+            availableVoices[0]
+        );
+    };
+
+    // ZAYA voice function
     const speak = (text) => {
         if (!text) return;
 
-        window.speechSynthesis.cancel();
+        const synth = window.speechSynthesis;
 
-        const speech = new SpeechSynthesisUtterance(text);
+        // Stop previous speech
+        synth.cancel();
 
-        // Female-sounding voice prefer karna
-        const preferredVoice = voices.find(voice =>
-            /female|zira|samantha|aria|jenny/i.test(voice.name)
-        );
+        const selectedVoice = getZayaVoice();
 
-        // Indian English voice fallback
-        const indianVoice = voices.find(voice =>
-            voice.lang.toLowerCase() === "en-in"
-        );
+        console.log("Selected Voice:", selectedVoice?.name);
+        console.log("Voice Language:", selectedVoice?.lang);
 
-        // Any English voice fallback
-        const englishVoice = voices.find(voice =>
-            voice.lang.toLowerCase().startsWith("en")
-        );
+        // Split long answers into sentences
+        const sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text];
 
-        const selectedVoice =
-            preferredVoice || indianVoice || englishVoice;
+        sentences.forEach((sentence, index) => {
+            const utterance = new SpeechSynthesisUtterance(
+                sentence.trim()
+            );
 
-        if (selectedVoice) {
-            speech.voice = selectedVoice;
-            speech.lang = selectedVoice.lang;
-        } else {
-            speech.lang = "en-IN";
-        }
+            if (selectedVoice) {
+                utterance.voice = selectedVoice;
+                utterance.lang = selectedVoice.lang;
+            } else {
+                utterance.lang = "en-IN";
+            }
 
-        // Voice settings
-        speech.rate = 0.80;
-        speech.pitch = 1;
-        speech.volume = 1;
+            // Voice settings
+            utterance.rate = 0.75;
+            utterance.pitch = 1.05;
+            utterance.volume = 1;
 
-        speech.onstart = () => {
-            setStatus("ZAYA is speaking...");
-        };
+            utterance.onstart = () => {
+                setStatus("ZAYA is speaking...");
+            };
 
-        speech.onend = () => {
-            setStatus("ZAYA is ready");
-        };
+            utterance.onend = () => {
+                if (index === sentences.length - 1) {
+                    setStatus("ZAYA is ready");
+                }
+            };
 
-        speech.onerror = () => {
-            setStatus("Voice playback failed.");
-        };
+            utterance.onerror = (event) => {
+                console.error("Speech Error:", event);
+                setStatus("Voice error occurred");
+            };
 
-        window.speechSynthesis.speak(speech);
+            synth.speak(utterance);
+        });
     };
 
-    // AI se answer lena
+    // Ask AI
     const askZaya = async (text) => {
         if (!text.trim() || loading) return;
 
@@ -98,7 +138,10 @@ function App() {
                 }
             );
 
-            if (response.data.success && response.data.reply) {
+            if (
+                response.data.success &&
+                response.data.reply
+            ) {
                 speak(response.data.reply);
             } else {
                 setStatus("ZAYA could not generate a response.");
@@ -107,20 +150,18 @@ function App() {
             setMessage("");
 
         } catch (error) {
-            console.error("ZAYA Error:", error);
+            console.error("AI Error:", error);
 
-            if (error.code === "ECONNABORTED") {
-                setStatus("Server is taking too long. Try again.");
-            } else {
-                setStatus("Something went wrong. Please try again.");
-            }
+            setStatus(
+                "Something went wrong. Please try again."
+            );
 
         } finally {
             setLoading(false);
         }
     };
 
-    // Microphone se input lena
+    // Microphone input
     const startListening = () => {
         const SpeechRecognition =
             window.SpeechRecognition ||
@@ -147,25 +188,19 @@ function App() {
             const transcript =
                 event.results[0][0].transcript;
 
-            setStatus("ZAYA is processing...");
+            console.log("Recognized:", transcript);
 
             askZaya(transcript);
         };
 
         recognition.onerror = (event) => {
-            console.error("Microphone Error:", event.error);
+            console.error("Microphone Error:", event);
+
             setStatus("Microphone error. Please try again.");
         };
 
         recognition.onend = () => {
-            // Recognition stop hone par status update
-            if (!loading) {
-                setStatus(current =>
-                    current === "ZAYA is listening..."
-                        ? "ZAYA is ready"
-                        : current
-                );
-            }
+            console.log("Listening stopped");
         };
 
         recognition.start();
@@ -192,7 +227,9 @@ function App() {
                     type="text"
                     placeholder="Ask ZAYA something..."
                     value={message}
-                    onChange={(e) => setMessage(e.target.value)}
+                    onChange={(e) =>
+                        setMessage(e.target.value)
+                    }
                     onKeyDown={(e) => {
                         if (e.key === "Enter") {
                             askZaya(message);
@@ -203,7 +240,7 @@ function App() {
 
                 <button
                     onClick={() => askZaya(message)}
-                    disabled={loading || !message.trim()}
+                    disabled={loading}
                 >
                     <Send />
                 </button>
