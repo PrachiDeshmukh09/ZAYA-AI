@@ -29,6 +29,13 @@ const askZaya = async (req, res) => {
                         Be intelligent, confident and polite.
                         Keep answers natural and concise.
                         Redirect meaningless questions politely.
+                        Keep your answers natural and conversational.
+                         Use simple English.
+Use short sentences.
+Avoid unnecessary long explanations.
+Use natural punctuation.
+Do not use markdown formatting.
+Write answers that sound natural when spoken aloud.
                     `
                 },
                 {
