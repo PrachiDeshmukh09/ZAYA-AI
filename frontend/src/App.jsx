@@ -7,65 +7,129 @@ function App() {
     const [message, setMessage] = useState("");
     const [status, setStatus] = useState("ZAYA is ready");
     const [loading, setLoading] = useState(false);
+    const [voices, setVoices] = useState([]);
 
-    // Female voice select karna
+    // Browser voices load karna
+    useEffect(() => {
+        const loadVoices = () => {
+            const availableVoices =
+                window.speechSynthesis.getVoices();
+
+            setVoices(availableVoices);
+        };
+
+        loadVoices();
+
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+
+        return () => {
+            window.speechSynthesis.onvoiceschanged = null;
+        };
+    }, []);
+
+    // Voice select aur speak karna
     const speak = (text) => {
+        if (!text) return;
+
         window.speechSynthesis.cancel();
 
         const speech = new SpeechSynthesisUtterance(text);
-        const voices = window.speechSynthesis.getVoices();
 
-        const femaleVoice = voices.find(voice =>
+        // Female-sounding voice prefer karna
+        const preferredVoice = voices.find(voice =>
             /female|zira|samantha|aria|jenny/i.test(voice.name)
         );
 
-        if (femaleVoice) {
-            speech.voice = femaleVoice;
+        // Indian English voice fallback
+        const indianVoice = voices.find(voice =>
+            voice.lang.toLowerCase() === "en-in"
+        );
+
+        // Any English voice fallback
+        const englishVoice = voices.find(voice =>
+            voice.lang.toLowerCase().startsWith("en")
+        );
+
+        const selectedVoice =
+            preferredVoice || indianVoice || englishVoice;
+
+        if (selectedVoice) {
+            speech.voice = selectedVoice;
+            speech.lang = selectedVoice.lang;
+        } else {
+            speech.lang = "en-IN";
         }
 
-        speech.lang = "en-US";
-        speech.rate = 1;
+        // Voice settings
+        speech.rate = 0.80;
         speech.pitch = 1;
+        speech.volume = 1;
 
-        speech.onstart = () => setStatus("ZAYA is speaking...");
-        speech.onend = () => setStatus("ZAYA is ready");
+        speech.onstart = () => {
+            setStatus("ZAYA is speaking...");
+        };
+
+        speech.onend = () => {
+            setStatus("ZAYA is ready");
+        };
+
+        speech.onerror = () => {
+            setStatus("Voice playback failed.");
+        };
 
         window.speechSynthesis.speak(speech);
     };
 
     // AI se answer lena
     const askZaya = async (text) => {
-        if (!text.trim()) return;
+        if (!text.trim() || loading) return;
 
         try {
             setLoading(true);
             setStatus("ZAYA is thinking...");
 
             const response = await axios.post(
-                "http://localhost:5000/api/ai/ask",
-                { message: text }
+                "https://zaya-ai.onrender.com/api/ai/ask",
+                {
+                    message: text
+                },
+                {
+                    timeout: 120000
+                }
             );
 
-            speak(response.data.reply);
+            if (response.data.success && response.data.reply) {
+                speak(response.data.reply);
+            } else {
+                setStatus("ZAYA could not generate a response.");
+            }
 
             setMessage("");
 
         } catch (error) {
-            console.error(error);
-            setStatus("Something went wrong. Please try again.");
+            console.error("ZAYA Error:", error);
+
+            if (error.code === "ECONNABORTED") {
+                setStatus("Server is taking too long. Try again.");
+            } else {
+                setStatus("Something went wrong. Please try again.");
+            }
+
         } finally {
             setLoading(false);
         }
     };
 
-    // Microphone input
+    // Microphone se input lena
     const startListening = () => {
         const SpeechRecognition =
             window.SpeechRecognition ||
             window.webkitSpeechRecognition;
 
         if (!SpeechRecognition) {
-            setStatus("Speech recognition is not supported.");
+            setStatus(
+                "Speech recognition is not supported. Try Chrome."
+            );
             return;
         }
 
@@ -83,25 +147,29 @@ function App() {
             const transcript =
                 event.results[0][0].transcript;
 
+            setStatus("ZAYA is processing...");
+
             askZaya(transcript);
         };
 
-        recognition.onerror = () => {
+        recognition.onerror = (event) => {
+            console.error("Microphone Error:", event.error);
             setStatus("Microphone error. Please try again.");
         };
 
         recognition.onend = () => {
+            // Recognition stop hone par status update
             if (!loading) {
-                setStatus("ZAYA is ready");
+                setStatus(current =>
+                    current === "ZAYA is listening..."
+                        ? "ZAYA is ready"
+                        : current
+                );
             }
         };
 
         recognition.start();
     };
-
-    useEffect(() => {
-        window.speechSynthesis.getVoices();
-    }, []);
 
     return (
         <div className="app">
@@ -114,7 +182,9 @@ function App() {
 
             <div className="orb"></div>
 
-            <p className="status">{status}</p>
+            <p className="status">
+                {status}
+            </p>
 
             <div className="controls">
 
@@ -128,11 +198,12 @@ function App() {
                             askZaya(message);
                         }
                     }}
+                    disabled={loading}
                 />
 
                 <button
                     onClick={() => askZaya(message)}
-                    disabled={loading}
+                    disabled={loading || !message.trim()}
                 >
                     <Send />
                 </button>
@@ -145,7 +216,6 @@ function App() {
                 </button>
 
             </div>
-
 
         </div>
     );
