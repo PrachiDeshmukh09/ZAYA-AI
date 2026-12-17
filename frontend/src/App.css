@@ -1,0 +1,233 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background: #050914;
+    color: #ffffff;
+    overflow-x: hidden;
+}
+
+.app {
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 30px 20px;
+    background:
+        radial-gradient(ellipse at 50% 45%, #102c51 0%, transparent 45%),
+        radial-gradient(ellipse at 10% 90%, #071a35 0%, transparent 40%),
+        #050914;
+}
+
+/* Background effects */
+
+.app::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(80, 180, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(80, 180, 255, 0.025) 1px, transparent 1px);
+    background-size: 45px 45px;
+    pointer-events: none;
+}
+
+/* Heading */
+
+h1 {
+    font-size: 64px;
+    font-weight: 800;
+    letter-spacing: 18px;
+    color: #6cddff;
+    text-shadow: 0 0 35px rgba(55, 190, 255, 0.5);
+    z-index: 1;
+}
+
+.subtitle {
+    color: #9aacc5;
+    font-size: 15px;
+    letter-spacing: 2px;
+    margin-top: 12px;
+    z-index: 1;
+}
+
+/* AI Orb */
+
+.orb {
+    width: 230px;
+    height: 230px;
+    border-radius: 50%;
+    margin: 55px 0 35px;
+
+    background:
+        radial-gradient(circle at 35% 30%,
+        #ffffff 0%,
+        #83eaff 12%,
+        #1599ef 35%,
+        #0751ad 65%,
+        #061634 100%);
+
+    box-shadow:
+        0 0 35px #087eea,
+        0 0 90px rgba(0, 145, 255, 0.5),
+        inset -15px -15px 35px rgba(0, 0, 0, 0.4);
+
+    animation: orbFloat 3s ease-in-out infinite alternate;
+    position: relative;
+    z-index: 1;
+}
+
+.orb::after {
+    content: "";
+    position: absolute;
+    inset: -18px;
+    border-radius: 50%;
+    border: 1px solid rgba(78, 197, 255, 0.35);
+    animation: ringPulse 3s infinite;
+}
+
+@keyframes orbFloat {
+    from {
+        transform: scale(0.96);
+        filter: brightness(0.9);
+    }
+
+    to {
+        transform: scale(1.06);
+        filter: brightness(1.2);
+    }
+}
+
+@keyframes ringPulse {
+    0% {
+        transform: scale(0.95);
+        opacity: 0.8;
+    }
+
+    100% {
+        transform: scale(1.25);
+        opacity: 0;
+    }
+}
+
+/* Status */
+
+.status {
+    color: #70dfff;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    margin-bottom: 40px;
+    z-index: 1;
+}
+
+/* Input controls */
+
+.controls {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    border: 1px solid rgba(89, 183, 255, 0.25);
+    background: rgba(15, 30, 55, 0.8);
+    backdrop-filter: blur(20px);
+    border-radius: 22px;
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
+    z-index: 1;
+}
+
+input {
+    width: 330px;
+    padding: 15px 18px;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: white;
+    font-size: 14px;
+}
+
+input::placeholder {
+    color: #788ca8;
+}
+
+/* Buttons */
+
+button {
+    width: 50px;
+    height: 50px;
+    border: none;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #13a9ff, #0865d9);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: 0.3s ease;
+    box-shadow: 0 5px 20px rgba(0, 132, 255, 0.25);
+}
+
+button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(0, 153, 255, 0.5);
+}
+
+button:active {
+    transform: scale(0.94);
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Creator */
+
+.creator {
+    position: absolute;
+    bottom: 25px;
+    color: #60738f;
+    font-size: 11px;
+    letter-spacing: 4px;
+    z-index: 1;
+}
+
+/* Responsive */
+
+@media (max-width: 600px) {
+    h1 {
+        font-size: 45px;
+        letter-spacing: 12px;
+    }
+
+    .orb {
+        width: 180px;
+        height: 180px;
+    }
+
+    .controls {
+        width: 95%;
+        gap: 8px;
+    }
+
+    input {
+        width: 100%;
+        min-width: 0;
+        padding: 12px 8px;
+    }
+
+    button {
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+    }
+}
